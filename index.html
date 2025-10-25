@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Random 1–100 / 5s</title>
+  <style>
+    :root { --bg: #000; --fg: #fff; }
+    html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);}
+    body{display:flex;align-items:center;justify-content:center;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;}
+    #n{font-size:18vmin;line-height:1;font-weight:800;letter-spacing:0.02em;user-select:none;-webkit-user-select:none;}
+    .bar{position:fixed;inset:auto 0 0 0;display:flex;gap:.75rem;justify-content:center;padding:.75rem;font-size:14px;opacity:.7}
+    button{border:1px solid #444;background:#111;color:#fff;border-radius:10px;padding:.5rem .8rem}
+    button:active{transform:scale(.98)}
+  </style>
+</head>
+<body>
+  <div id="n">…</div>
+  <div class="bar">
+    <button id="toggle">Pause</button>
+    <button id="theme">Light</button>
+    <button id="wakelock">Keep screen on</button>
+  </div>
+
+  <script>
+    // Random 1–100 every 5s
+    const numEl = document.getElementById('n');
+    let timer = null, running = true;
+
+    function draw() {
+      const n = Math.floor(Math.random()*100)+1; // [1,100]
+      numEl.textContent = n;
+    }
+    function start() {
+      if (timer) clearInterval(timer);
+      draw();
+      timer = setInterval(draw, 5000);
+      running = true; toggleBtn.textContent = 'Pause';
+    }
+    function stop() {
+      clearInterval(timer); timer = null;
+      running = false; toggleBtn.textContent = 'Resume';
+    }
+
+    // Controls
+    const toggleBtn = document.getElementById('toggle');
+    toggleBtn.onclick = () => running ? stop() : start();
+
+    const themeBtn = document.getElementById('theme');
+    themeBtn.onclick = () => {
+      const dark = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() === '#000';
+      document.documentElement.style.setProperty('--bg', dark ? '#fff' : '#000');
+      document.documentElement.style.setProperty('--fg', dark ? '#000' : '#fff');
+      themeBtn.textContent = dark ? 'Dark' : 'Light';
+    };
+
+    // Optional: keep screen awake (αν το υποστηρίζει ο browser)
+    const wakeBtn = document.getElementById('wakelock');
+    let wakeLock = null;
+    wakeBtn.onclick = async () => {
+      try {
+        if (!wakeLock) {
+          if ('wakeLock' in navigator) {
+            wakeLock = await navigator.wakeLock.request('screen');
+            wakeBtn.textContent = 'Release screen lock';
+            wakeLock.addEventListener('release', () => { wakeLock = null; wakeBtn.textContent = 'Keep screen on'; });
+          } else {
+            alert('Wake Lock API not supported στο ρολόι.');
+          }
+        } else {
+          await wakeLock.release(); // θα πυροδοτήσει το release event
+        }
+      } catch(e){ alert('Wake lock error: '+e.message); }
+    };
+
+    // Autostart
+    start();
+    // Tap στον αριθμό για άμεση ανανέωση
+    numEl.addEventListener('click', draw);
+  </script>
+</body>
+</html>
